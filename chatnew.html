@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <title>چت آنلاین</title>
+    <style>
+        /* استایل کلی صفحه */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* کارت چت */
+        .chat-container {
+            background: #fff;
+            width: 400px;
+            height: 600px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* بالای پنل */
+        .chat-header {
+            background: #4a76a8;
+            color: #fff;
+            padding: 15px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        /* لیست پیام‌ها */
+        #messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #e5ddd5;
+        }
+
+        /* پیام‌های دریافتی */
+        .message.received {
+            background: #fff;
+            color: #000;
+            align-self: flex-start;
+            padding: 10px 15px;
+            border-radius: 15px;
+            max-width: 75%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        /* پیام‌های ارسالی */
+        .message.sent {
+            background: #4a76a8;
+            color: #fff;
+            align-self: flex-end;
+            padding: 10px 15px;
+            border-radius: 15px;
+            max-width: 75%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        /* پایین پنل (فیلد پیام) */
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ccc;
+            background: #f5f5f5;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: 1px solid #ccc;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .chat-input button {
+            margin-left: 10px;
+            padding: 10px 20px;
+            background: #4a76a8;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .chat-input button:hover {
+            background: #3a5d82;
+        }
+
+        /* اسکرول زیبا */
+        #messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #messages::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">چت آنلاین</div>
+        <div id="messages"></div>
+        <div class="chat-input">
+            <input type="text" id="msg" placeholder="پیام خود را وارد کنید" onkeypress="if(event.key==='Enter'){sendMessage()}">
+            <button onclick="sendMessage()">ارسال</button>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket("wss://chat-server-rp0l.onrender.com");
+        const messagesDiv = document.getElementById("messages");
+        const msgInput = document.getElementById("msg");
+
+        function addMessage(text, type='received') {
+            const message = document.createElement("div");
+            message.textContent = text;
+            message.classList.add("message", type);
+            messagesDiv.appendChild(message);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        ws.onmessage = (event) => {
+            let text;
+
+            if (typeof event.data === "string") {
+                text = event.data;
+            } else if (event.data instanceof Blob) {
+                const reader = new FileReader();
+                reader.onload = () => addMessage(reader.result, 'received');
+                reader.readAsText(event.data);
+                return;
+            } else {
+                text = "[پیام غیرقابل خواندن]";
+            }
+
+            addMessage(text, 'received');
+        };
+
+        ws.onopen = () => addMessage("اتصال با سرور برقرار شد!", 'received');
+        ws.onclose = () => addMessage("اتصال قطع شد!", 'received');
+
+        function sendMessage() {
+            const text = msgInput.value.trim();
+            if (text === "") return;
+            ws.send(text);
+            addMessage(text, 'sent'); // پیام خودمان را هم نمایش بده
+            msgInput.value = "";
+        }
+    </script>
+</body>
+</html>
